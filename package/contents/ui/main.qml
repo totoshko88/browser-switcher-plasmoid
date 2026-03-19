@@ -63,6 +63,14 @@ PlasmoidItem {
     // Prefer compact representation in panel
     preferredRepresentation: compactRepresentation
 
+    // Background hints for panel integration
+    Plasmoid.backgroundHints: PlasmaCore.Types.DefaultBackground
+
+    // Widget status for system tray behavior
+    Plasmoid.status: isSwitching ? PlasmaCore.Types.NeedsAttentionStatus
+                   : (browsers.length > 0 ? PlasmaCore.Types.ActiveStatus
+                                          : PlasmaCore.Types.PassiveStatus)
+
     // Switch dimensions for popup
     switchWidth: Kirigami.Units.gridUnit * 15
     switchHeight: Kirigami.Units.gridUnit * 10
@@ -104,6 +112,7 @@ PlasmoidItem {
         id: commandTimeout
         interval: 10000
         onTriggered: {
+            commandCallbacks = {}
             isLoading = false
             isSwitching = false
             errorMessage = i18n("Operation timed out. Please try again.")

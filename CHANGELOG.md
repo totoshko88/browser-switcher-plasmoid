@@ -5,6 +5,21 @@ All notable changes to Browser Switcher will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.2.1] - 2025-03-19
+
+### Changed
+- Refactored config.qml to standard ConfigModel + ConfigGeneral.qml pattern
+- CompactRepresentation now uses Kirigami.Icon as root for proper panel hover highlight
+- Added Plasmoid.status for system tray behavior (Active/NeedsAttention/Passive)
+- Added Plasmoid.backgroundHints for better panel integration
+- Added X-Plasma-Provides to metadata.json
+- extract-messages.sh now reads version from metadata.json dynamically
+
+### Fixed
+- Potential memory leak: commandCallbacks cleared on timeout
+- Removed dead `highlighted` property override in BrowserDelegate.qml
+- Updated template.pot version and regenerated strings
+
 ## [1.2.0] - 2025-01-17
 
 ### Added

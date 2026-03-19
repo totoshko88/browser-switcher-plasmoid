@@ -4,15 +4,15 @@
 import QtQuick
 import org.kde.kirigami as Kirigami
 
-MouseArea {
+Kirigami.Icon {
     id: compactRoot
 
     property string currentIcon: "web-browser"
 
     signal activated()
 
-    hoverEnabled: true
-    acceptedButtons: Qt.LeftButton
+    source: currentIcon
+    active: compactMouse.containsMouse
 
     // Accessibility
     Accessible.role: Accessible.Button
@@ -20,40 +20,37 @@ MouseArea {
     Accessible.description: i18n("Click to switch default web browser")
     Accessible.onPressAction: compactRoot.activated()
 
-    onClicked: compactRoot.activated()
-
-    // Icon with proper transition handling
-    Kirigami.Icon {
-        id: browserIcon
+    MouseArea {
+        id: compactMouse
         anchors.fill: parent
-        source: currentIcon
-        active: compactRoot.containsMouse
+        hoverEnabled: true
+        acceptedButtons: Qt.LeftButton
+        onClicked: compactRoot.activated()
+    }
 
-        // Track the pending icon during transition
-        property string pendingSource: ""
-        property bool isTransitioning: false
+    // Track the pending icon during transition
+    property string pendingSource: ""
+    property bool isTransitioning: false
 
-        // Smooth opacity behavior
-        Behavior on opacity {
-            NumberAnimation {
-                duration: Kirigami.Units.shortDuration
-                easing.type: Easing.InOutQuad
-            }
+    // Smooth opacity behavior
+    Behavior on opacity {
+        NumberAnimation {
+            duration: Kirigami.Units.shortDuration
+            easing.type: Easing.InOutQuad
         }
     }
 
     // Handle icon changes with fade transition
     onCurrentIconChanged: {
-        if (browserIcon.source === currentIcon) return
+        if (source === currentIcon) return
 
-        if (!browserIcon.isTransitioning) {
-            browserIcon.isTransitioning = true
-            browserIcon.pendingSource = currentIcon
-            browserIcon.opacity = 0.3
+        if (!isTransitioning) {
+            isTransitioning = true
+            pendingSource = currentIcon
+            opacity = 0.3
             iconTransitionTimer.start()
         } else {
-            // Queue the new icon if already transitioning
-            browserIcon.pendingSource = currentIcon
+            pendingSource = currentIcon
         }
     }
 
@@ -61,12 +58,11 @@ MouseArea {
         id: iconTransitionTimer
         interval: Kirigami.Units.shortDuration
         onTriggered: {
-            browserIcon.source = browserIcon.pendingSource
-            browserIcon.opacity = 1.0
-            browserIcon.isTransitioning = false
+            compactRoot.source = compactRoot.pendingSource
+            compactRoot.opacity = 1.0
+            compactRoot.isTransitioning = false
 
-            // Check if another change was queued
-            if (browserIcon.pendingSource !== compactRoot.currentIcon) {
+            if (compactRoot.pendingSource !== compactRoot.currentIcon) {
                 compactRoot.currentIconChanged()
             }
         }

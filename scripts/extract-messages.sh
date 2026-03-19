@@ -7,7 +7,8 @@ PROJECT_DIR="$(dirname "$SCRIPT_DIR")"
 PACKAGE_DIR="$PROJECT_DIR/package/contents"
 OUTPUT_FILE="$PACKAGE_DIR/locale/template.pot"
 
-echo "Extracting translatable strings..."
+VERSION=$(grep -oP '"Version":\s*"\K[^"]+' "$PROJECT_DIR/package/metadata.json")
+echo "Extracting translatable strings (v${VERSION})..."
 
 # Use xgettext to extract i18n() calls from QML files
 xgettext \
@@ -18,7 +19,7 @@ xgettext \
     --keyword=i18np:1,2 \
     --keyword=i18ncp:1c,2,3 \
     --package-name="org.kde.plasma.browserswitcher" \
-    --package-version="1.2.0" \
+    --package-version="$VERSION" \
     --msgid-bugs-address="https://github.com/totoshko88/browser-switcher-plasmoid/issues" \
     --output="$OUTPUT_FILE" \
     "$PACKAGE_DIR/ui/"*.qml \

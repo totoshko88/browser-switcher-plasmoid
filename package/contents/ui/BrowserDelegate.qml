@@ -21,8 +21,6 @@ PlasmaComponents.ItemDelegate {
     property bool isJustSelected: false
     property bool showType: true
 
-    highlighted: isCurrentBrowser
-
     contentItem: RowLayout {
         spacing: Kirigami.Units.smallSpacing
 

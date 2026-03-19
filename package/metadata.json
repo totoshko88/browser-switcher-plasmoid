@@ -11,11 +11,12 @@
         "Icon": "preferences-web-browser-shortcuts",
         "Id": "org.kde.plasma.browserswitcher",
         "Name": "Browser Switcher",
-        "Version": "1.2.0",
+        "Version": "1.2.1",
         "Website": "https://github.com/totoshko88/browser-switcher-plasmoid",
         "License": "GPL-3.0-or-later"
     },
     "X-Plasma-API-Minimum-Version": "6.0",
     "X-Plasma-MainScript": "ui/main.qml",
+    "X-Plasma-Provides": ["org.kde.plasma.webbrowser"],
     "KPackageStructure": "Plasma/Applet"
 }

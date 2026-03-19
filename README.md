@@ -122,8 +122,7 @@ Contributions welcome! Please ensure:
 
 If you find this extension useful, consider supporting development:
 
-[![Ko-Fi](https://img.shields.io/badge/Ko--Fi-Support-ff5e5b?logo=ko-fi)](https://ko-fi.com/totoshko88)
-[![PayPal](https://img.shields.io/badge/PayPal-Donate-00457C?logo=paypal)](https://paypal.me/totoshko88)
+[![Donatello](https://img.shields.io/badge/Donatello-Donate-ff5e5b)](https://donatello.to/totoshko88)
 [![Monobank](https://img.shields.io/badge/Monobank-UAH-black)](https://send.monobank.ua/jar/2UgaGcQ3JC)
 
 
