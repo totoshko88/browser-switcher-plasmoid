@@ -27,6 +27,7 @@ PlasmoidItem {
     property var pendingDesktopFiles: []
     property var parsedBrowsers: []
     property var seenExecs: ({})
+    property var seenNames: ({})
 
     // Command callbacks for the executable DataSource
     property var commandCallbacks: ({})
@@ -129,6 +130,13 @@ PlasmoidItem {
                 root.expanded = false
             }
             lastSelectedBrowserId = ""
+        }
+    }
+
+    // Refresh on popup open - ensures newly installed/removed browsers appear immediately
+    onExpandedChanged: {
+        if (root.expanded && !isLoading && !isSwitching) {
+            refresh()
         }
     }
 
@@ -270,6 +278,7 @@ PlasmoidItem {
         parsedBrowsers = []
         pendingDesktopFiles = []
         seenExecs = {}
+        seenNames = {}
         commandTimeout.restart()
         detectBrowsers()
     }
@@ -319,19 +328,16 @@ PlasmoidItem {
         return ""
     }
 
-    // Detect installed browsers by finding .desktop files with WebBrowser category
+    // Detect installed browsers by finding .desktop files with WebBrowser category or http handler MimeType
     function detectBrowsers() {
-        var searchPaths = [
-            "/usr/share/applications",
-            "/usr/local/share/applications",
-            "$HOME/.local/share/applications",
-            "/var/lib/snapd/desktop/applications",
-            "/var/lib/flatpak/exports/share/applications",
-            "$HOME/.local/share/flatpak/exports/share/applications"
-        ]
-
-        var cmd = "find " + searchPaths.join(" ") + " -maxdepth 1 -name '*.desktop' -type f 2>/dev/null | " +
-                  "xargs grep -l 'WebBrowser' 2>/dev/null || echo ''"
+        // Use XDG_DATA_DIRS for correct paths (covers NixOS, Guix, custom prefixes)
+        // Converts colon-separated XDG_DATA_DIRS into space-separated /applications paths
+        var cmd = "dirs=\"${XDG_DATA_HOME:-$HOME/.local/share}/applications " +
+                  "$(echo ${XDG_DATA_DIRS:-/usr/local/share:/usr/share} | sed 's|:|/applications |g')/applications " +
+                  "/var/lib/snapd/desktop/applications " +
+                  "$HOME/.local/share/flatpak/exports/share/applications\"; " +
+                  "find $dirs -maxdepth 1 -name '*.desktop' -type f 2>/dev/null | " +
+                  "xargs grep -l -E '(Categories=.*WebBrowser|MimeType=.*x-scheme-handler/http)' 2>/dev/null || echo ''"
 
         runCommand(cmd, (stdout, exitCode) => {
             handleBrowserDetection(stdout)
@@ -365,9 +371,10 @@ PlasmoidItem {
                         var fileName = filePath.split('/').pop()
                         var browserType = detectBrowserType(filePath)
                         var browser = parseDesktopFile(content, fileName, browserType)
-                        if (browser && !seenExecs[browser.exec]) {
+                        if (browser && !seenExecs[browser.exec] && !seenNames[browser.name]) {
                             parsedBrowsers.push(browser)
                             seenExecs[browser.exec] = true
+                            seenNames[browser.name] = true
                         }
                     }
 
@@ -413,8 +420,10 @@ PlasmoidItem {
             }
         }
 
-        // Check if this is a web browser
-        if (!entry.Categories || entry.Categories.indexOf('WebBrowser') === -1) {
+        // Check if this is a web browser (by Category OR MimeType)
+        var hasWebBrowserCategory = entry.Categories && entry.Categories.indexOf('WebBrowser') !== -1
+        var hasHttpHandler = entry.MimeType && entry.MimeType.indexOf('x-scheme-handler/http') !== -1
+        if (!hasWebBrowserCategory && !hasHttpHandler) {
             return null
         }
 
@@ -486,15 +495,11 @@ PlasmoidItem {
 
     // Verify browser desktop file exists before switching
     function verifyBrowserExists(browserId, callback) {
-        var searchPaths = [
-            "/usr/share/applications/" + browserId,
-            "/usr/local/share/applications/" + browserId,
-            "$HOME/.local/share/applications/" + browserId,
-            "/var/lib/snapd/desktop/applications/" + browserId,
-            "/var/lib/flatpak/exports/share/applications/" + browserId,
-            "$HOME/.local/share/flatpak/exports/share/applications/" + browserId
-        ]
-        var cmd = "test -f " + searchPaths.map(p => escapeShellArg(p)).join(" -o -f ") + " && echo 'exists'"
+        var cmd = "dirs=\"${XDG_DATA_HOME:-$HOME/.local/share}/applications " +
+                  "$(echo ${XDG_DATA_DIRS:-/usr/local/share:/usr/share} | sed 's|:|/applications |g')/applications " +
+                  "/var/lib/snapd/desktop/applications " +
+                  "$HOME/.local/share/flatpak/exports/share/applications\"; " +
+                  "for dir in $dirs; do test -f \"$dir/" + browserId + "\" && echo 'exists' && exit 0; done; echo 'missing'"
         runCommand(cmd, (stdout, exitCode) => {
             callback(stdout.indexOf("exists") !== -1)
         })
@@ -552,8 +557,16 @@ PlasmoidItem {
             updateIcon()
             errorMessage = ""
             closeTimer.start()
-            var browser = browsers.find(b => b.id === pendingBrowserId)
             console.log("Browser Switcher: Successfully set default browser to", pendingBrowserId)
+
+            // Verify https handler was also updated (xdg-settings should handle this,
+            // but verify for robustness)
+            var verifyBrowserId = pendingBrowserId
+            runCommand("xdg-settings check default-web-browser " + escapeShellArg(verifyBrowserId), (stdout, exitCode) => {
+                if (exitCode !== 0 || stdout.indexOf("yes") === -1) {
+                    console.warn("Browser Switcher: Post-switch verification failed for", verifyBrowserId)
+                }
+            })
         } else if (!success) {
             errorMessage = i18n("Failed to set default browser. Check permissions.")
             lastSelectedBrowserId = ""

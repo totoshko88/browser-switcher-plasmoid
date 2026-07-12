@@ -5,7 +5,20 @@ All notable changes to Browser Switcher will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [1.2.1] - 2025-03-19
+## [1.2.2] - 2026-07-12
+
+### Added
+- Refresh browser list on popup open (instant detection of installed/removed browsers)
+- Browser detection via `x-scheme-handler/http` MimeType in addition to WebBrowser category
+- Name-based deduplication (handles cases like google-chrome.desktop vs google-chrome-stable.desktop)
+- Post-switch verification via `xdg-settings check`
+- Dynamic `XDG_DATA_DIRS` / `XDG_DATA_HOME` path resolution (supports NixOS, Guix, custom prefixes)
+
+### Changed
+- Browser detection uses XDG environment variables instead of hardcoded paths
+- `verifyBrowserExists` also uses XDG-based path resolution
+
+## [1.2.1] - 2026-07-12
 
 ### Changed
 - Refactored config.qml to standard ConfigModel + ConfigGeneral.qml pattern
