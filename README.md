@@ -102,6 +102,14 @@ plasmawindowed org.kde.plasma.browserswitcher
 plasmoidviewer -a org.kde.plasma.browserswitcher
 ```
 
+### Logic Tests
+
+Pure parsing helpers live in `package/contents/ui/BrowserLogic.js` and are tested with Node (>= 18):
+
+```bash
+scripts/test.sh
+```
+
 ### Building Release
 
 ```bash

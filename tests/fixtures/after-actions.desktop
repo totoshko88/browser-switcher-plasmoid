@@ -1,0 +1,11 @@
+[Desktop Action x]
+Name=Wrong
+Categories=WebBrowser;
+
+[Desktop Entry]
+Name=Entry After Action
+Exec=late
+Categories=WebBrowser;
+
+[Desktop Action y]
+Name=Also Wrong

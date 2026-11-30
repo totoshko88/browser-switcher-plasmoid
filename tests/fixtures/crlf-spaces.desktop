@@ -1,0 +1,4 @@
+[Desktop Entry]  
+Name = Spaced Browser  
+Exec = spaced %u
+Categories=WebBrowser;
