@@ -25,3 +25,18 @@ jobs:
           QMLLINT: /usr/lib/qt6/bin/qmllint
           QML_IMPORT_PATH: /usr/lib/x86_64-linux-gnu/qt6/qml
         run: scripts/check.sh
+
+  release-tooling:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Unit-test release script
+        run: python3 -m unittest discover -s tests/release -v
