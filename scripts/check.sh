@@ -39,10 +39,11 @@ xmllint --noout package/contents/config/main.xml
 echo "== qmllint"
 QMLLINT="${QMLLINT:-$(command -v qmllint6 || command -v qmllint || ls /usr/lib/qt6/bin/qmllint 2>/dev/null || true)}"
 [ -n "$QMLLINT" ] || { echo "qmllint not found"; exit 1; }
-# Plasma/KDE QML modules are not installed in CI, so unresolved-import
-# diagnostics are downgraded to warnings by not failing on them; real syntax
-# errors still fail.
-"$QMLLINT" --max-warnings -1 package/contents/ui/*.qml package/contents/config/*.qml
+# Plasma/KDE QML modules (org.kde.*) are not installed in CI, so qmllint reports
+# them as import warnings; qmllint exits non-zero only on real errors (syntax etc.).
+# Set QML_IMPORT_PATH to the Qt QML dir if Qt modules are not found.
+IMP=(); [ -n "${QML_IMPORT_PATH:-}" ] && IMP=(-I "$QML_IMPORT_PATH")
+"$QMLLINT" "${IMP[@]}" package/contents/ui/*.qml package/contents/config/*.qml
 
 echo "== Test package build"
 out="$(mktemp -d)/test.plasmoid"
