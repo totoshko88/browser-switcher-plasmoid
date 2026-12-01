@@ -1,0 +1,15 @@
+[Desktop Entry]
+Version=1.0
+Name=Firefox Web Browser
+Name[de]=Firefox Webbrowser
+Name[uk]=Firefox UK
+Exec=/usr/lib/firefox/firefox %u
+Icon=firefox
+Categories=Network;WebBrowser;
+MimeType=text/html;x-scheme-handler/http;x-scheme-handler/https;
+
+[Desktop Action new-window]
+Name=Open a New Window
+Exec=firefox --new-window %u
+Categories=Network;WebBrowser;
+NoDisplay=true

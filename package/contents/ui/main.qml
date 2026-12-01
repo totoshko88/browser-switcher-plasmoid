@@ -8,6 +8,7 @@ import org.kde.plasma.core as PlasmaCore
 import org.kde.kirigami as Kirigami
 import org.kde.plasma.plasma5support as P5S
 import org.kde.notification as Notification
+import "BrowserLogic.js" as BrowserLogic
 
 PlasmoidItem {
     id: root
@@ -26,7 +27,7 @@ PlasmoidItem {
     // Browser detection state
     property var pendingDesktopFiles: []
     property var parsedBrowsers: []
-    property var seenExecs: ({})
+    property var seenIds: ({})
     property var seenNames: ({})
 
     // Command callbacks for the executable DataSource
@@ -277,7 +278,7 @@ PlasmoidItem {
         errorMessage = ""
         parsedBrowsers = []
         pendingDesktopFiles = []
-        seenExecs = {}
+        seenIds = {}
         seenNames = {}
         commandTimeout.restart()
         detectBrowsers()
@@ -313,19 +314,6 @@ PlasmoidItem {
             commandCallbacks[command] = callback
         }
         executable.connectSource(command)
-    }
-
-    // Escape shell argument to prevent injection
-    function escapeShellArg(arg) {
-        if (!arg) return "''"
-        return "'" + String(arg).replace(/'/g, "'\\''") + "'"
-    }
-
-    // Detect browser type from path
-    function detectBrowserType(filePath) {
-        if (filePath.includes("/flatpak/")) return "Flatpak"
-        if (filePath.includes("/snapd/")) return "Snap"
-        return ""
     }
 
     // Detect installed browsers by finding .desktop files with WebBrowser category or http handler MimeType
@@ -365,17 +353,13 @@ PlasmoidItem {
         // Parse each desktop file
         for (var i = 0; i < files.length; i++) {
             ((filePath) => {
-                var cmd = "cat " + escapeShellArg(filePath)
+                var cmd = "cat " + BrowserLogic.escapeShellArg(filePath)
                 runCommand(cmd, (content, exitCode) => {
                     if (exitCode === 0 && content) {
                         var fileName = filePath.split('/').pop()
-                        var browserType = detectBrowserType(filePath)
-                        var browser = parseDesktopFile(content, fileName, browserType)
-                        if (browser && !seenExecs[browser.exec] && !seenNames[browser.name]) {
-                            parsedBrowsers.push(browser)
-                            seenExecs[browser.exec] = true
-                            seenNames[browser.name] = true
-                        }
+                        var browserType = BrowserLogic.detectBrowserType(filePath)
+                        var browser = BrowserLogic.parseDesktopFile(content, fileName, browserType)
+                        BrowserLogic.addUniqueBrowser(parsedBrowsers, {ids: seenIds, names: seenNames}, browser)
                     }
 
                     remaining--
@@ -387,66 +371,12 @@ PlasmoidItem {
         }
     }
 
-    // Parse desktop file content
-    function parseDesktopFile(content, fileName, browserType) {
-        var lines = content.split('\n')
-        var entry = {}
-        var inDesktopEntry = false
-
-        for (var i = 0; i < lines.length; i++) {
-            var line = lines[i].trim()
-
-            if (line === '[Desktop Entry]') {
-                inDesktopEntry = true
-                continue
-            }
-
-            if (line.startsWith('[') && line !== '[Desktop Entry]') {
-                inDesktopEntry = false
-                continue
-            }
-
-            if (!inDesktopEntry) continue
-
-            var eqIndex = line.indexOf('=')
-            if (eqIndex === -1) continue
-
-            var key = line.substring(0, eqIndex).trim()
-            var value = line.substring(eqIndex + 1).trim()
-
-            // Only get non-localized keys
-            if (key.indexOf('[') === -1) {
-                entry[key] = value
-            }
-        }
-
-        // Check if this is a web browser (by Category OR MimeType)
-        var hasWebBrowserCategory = entry.Categories && entry.Categories.indexOf('WebBrowser') !== -1
-        var hasHttpHandler = entry.MimeType && entry.MimeType.indexOf('x-scheme-handler/http') !== -1
-        if (!hasWebBrowserCategory && !hasHttpHandler) {
-            return null
-        }
-
-        // Check if it's hidden or should not be displayed
-        if (entry.NoDisplay === 'true' || entry.Hidden === 'true') {
-            return null
-        }
-
-        return {
-            id: fileName,
-            name: entry.Name || fileName.replace('.desktop', ''),
-            icon: entry.Icon || 'web-browser',
-            exec: entry.Exec ? entry.Exec.split(' ')[0] : '',
-            type: browserType
-        }
-    }
-
     // Finish browser detection and get current default
     function finishBrowserDetection() {
         commandTimeout.stop()
 
         // Sort browsers alphabetically
-        parsedBrowsers.sort((a, b) => a.name.localeCompare(b.name))
+        BrowserLogic.sortBrowsers(parsedBrowsers)
         browsers = parsedBrowsers
 
         // Save to cache for faster startup next time
@@ -484,13 +414,7 @@ PlasmoidItem {
 
     // Update the panel icon based on current browser
     function updateIcon() {
-        if (!currentBrowserId) {
-            currentBrowserIcon = "web-browser"
-            return
-        }
-
-        var browser = browsers.find(b => b.id === currentBrowserId)
-        currentBrowserIcon = browser?.icon ?? "web-browser"
+        currentBrowserIcon = BrowserLogic.iconForBrowser(browsers, currentBrowserId)
     }
 
     // Verify browser desktop file exists before switching
@@ -532,7 +456,7 @@ PlasmoidItem {
                 return
             }
 
-            runCommand("xdg-settings set default-web-browser " + escapeShellArg(browserId), (stdout, exitCode) => {
+            runCommand("xdg-settings set default-web-browser " + BrowserLogic.escapeShellArg(browserId), (stdout, exitCode) => {
                 commandTimeout.stop()
 
                 if (exitCode !== 0 && retryCount < 2) {
@@ -562,7 +486,7 @@ PlasmoidItem {
             // Verify https handler was also updated (xdg-settings should handle this,
             // but verify for robustness)
             var verifyBrowserId = pendingBrowserId
-            runCommand("xdg-settings check default-web-browser " + escapeShellArg(verifyBrowserId), (stdout, exitCode) => {
+            runCommand("xdg-settings check default-web-browser " + BrowserLogic.escapeShellArg(verifyBrowserId), (stdout, exitCode) => {
                 if (exitCode !== 0 || stdout.indexOf("yes") === -1) {
                     console.warn("Browser Switcher: Post-switch verification failed for", verifyBrowserId)
                 }

@@ -1,0 +1,5 @@
+[Desktop Entry]
+Name=Quoted
+Exec="/opt/My Browser/bin/mb" --new-window %u
+Categories=WebBrowser;
+Icon=web-browser

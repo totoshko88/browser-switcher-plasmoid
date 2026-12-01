@@ -1,0 +1,5 @@
+[Desktop Entry]
+Name=Firefox
+Exec=flatpak run --branch=stable --command=firefox org.mozilla.firefox %u
+Categories=WebBrowser;
+Icon=org.mozilla.firefox

@@ -1,0 +1,4 @@
+[Desktop Entry]
+Name=Mime Browser
+Exec=mimebrowser --flag %U
+MimeType=x-scheme-handler/http;
