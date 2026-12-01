@@ -119,3 +119,22 @@ test('flatpak browsers sharing exec "flatpak" collide (documents current behavio
   }
   assert.equal(list.length, 1) // BUG: second flatpak browser is hidden
 })
+
+test('isValidBrowserId accepts real desktop file names', () => {
+  for (const id of ['firefox.desktop', 'org.mozilla.firefox.desktop', 'google-chrome.desktop', 'brave-browser', 'a+b_c-1.desktop']) {
+    assert.equal(L.isValidBrowserId(id), true, id)
+  }
+})
+
+test('isValidBrowserId rejects hostile or malformed ids', () => {
+  const hostile = ['$(id).desktop', '`id`.desktop', 'a;b.desktop', "a'b.desktop", 'a"b.desktop', 'a b.desktop',
+    'a|b', 'a&b', 'a>b', 'a\nb.desktop', 'a\n', '', '.hidden.desktop', '../x.desktop', 'a/b.desktop',
+    '${HOME}', 'a'.repeat(300) + '.desktop', undefined, null, 42, {}]
+  for (const id of hostile) assert.equal(L.isValidBrowserId(id), false, JSON.stringify(id))
+})
+
+test('escapeShellArg neutralises newlines and keeps quotes balanced', () => {
+  assert.equal(L.escapeShellArg('a\nb'), "'a\nb'")
+  assert.equal(L.escapeShellArg("'"), "''\\'''")
+  assert.equal(L.escapeShellArg("a'b"), "'a'\\''b'")
+})
