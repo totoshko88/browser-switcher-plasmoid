@@ -1,0 +1,5 @@
+[Desktop Entry]
+Name=Field
+Exec=fieldbrowser %f %F %u %U %i %c %k
+Categories=WebBrowser;
+Icon=web-browser

@@ -27,7 +27,7 @@ PlasmoidItem {
     // Browser detection state
     property var pendingDesktopFiles: []
     property var parsedBrowsers: []
-    property var seenExecs: ({})
+    property var seenIds: ({})
     property var seenNames: ({})
 
     // Command callbacks for the executable DataSource
@@ -278,7 +278,7 @@ PlasmoidItem {
         errorMessage = ""
         parsedBrowsers = []
         pendingDesktopFiles = []
-        seenExecs = {}
+        seenIds = {}
         seenNames = {}
         commandTimeout.restart()
         detectBrowsers()
@@ -359,7 +359,7 @@ PlasmoidItem {
                         var fileName = filePath.split('/').pop()
                         var browserType = BrowserLogic.detectBrowserType(filePath)
                         var browser = BrowserLogic.parseDesktopFile(content, fileName, browserType)
-                        BrowserLogic.addUniqueBrowser(parsedBrowsers, {execs: seenExecs, names: seenNames}, browser)
+                        BrowserLogic.addUniqueBrowser(parsedBrowsers, {ids: seenIds, names: seenNames}, browser)
                     }
 
                     remaining--

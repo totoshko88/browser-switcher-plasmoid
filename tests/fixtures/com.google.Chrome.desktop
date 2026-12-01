@@ -1,0 +1,5 @@
+[Desktop Entry]
+Name=Google Chrome
+Exec=flatpak run --branch=stable --arch=x86_64 --command=/app/bin/chrome com.google.Chrome %U
+Categories=WebBrowser;
+Icon=web-browser

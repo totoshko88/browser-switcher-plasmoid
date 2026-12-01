@@ -15,6 +15,37 @@ function detectBrowserType(filePath) {
     return ""
 }
 
+// Split an Exec value into arguments per the Desktop Entry spec: arguments are
+// separated by unquoted spaces, double quotes group, backslash escapes ("`$\\)
+// inside quotes. Field codes (%f %u ...) are removed; %% becomes %.
+// shortcut: single-quote and tab handling are not in the spec; unterminated quotes keep the rest.
+function tokenizeExec(exec) {
+    var args = [], cur = '', has = false, inQuote = false
+    for (var i = 0; i < exec.length; i++) {
+        var c = exec[i]
+        if (inQuote) {
+            if (c === '\\' && i + 1 < exec.length && '"`$\\'.indexOf(exec[i + 1]) !== -1) {
+                cur += exec[++i]
+            } else if (c === '"') {
+                inQuote = false
+            } else {
+                cur += c
+            }
+        } else if (c === '"') {
+            inQuote = true; has = true
+        } else if (c === ' ') {
+            if (has || cur) args.push(cur)
+            cur = ''; has = false
+        } else {
+            cur += c
+        }
+    }
+    if (has || cur) args.push(cur)
+    return args
+        .map(a => a.replace(/%(.)/g, (m, k) => k === '%' ? '%' : ''))
+        .filter(a => a !== '')
+}
+
 // Parse desktop file content; returns a browser object or null
 function parseDesktopFile(content, fileName, browserType) {
     var lines = content.split('\n')
@@ -64,17 +95,18 @@ function parseDesktopFile(content, fileName, browserType) {
         id: fileName,
         name: entry.Name || fileName.replace('.desktop', ''),
         icon: entry.Icon || 'web-browser',
-        exec: entry.Exec ? entry.Exec.split(' ')[0] : '',
+        exec: (tokenizeExec(entry.Exec || '')[0] || ''),
         type: browserType
     }
 }
 
-// Add browser to list unless its exec or name was already seen.
-// seen = { execs: {}, names: {} } is mutated. Returns true if added.
+// Add browser to list unless its desktop file id or name was already seen
+// (the id is what xdg-settings stores, so it is the real identity; exec is not unique, e.g. all Flatpaks).
+// seen = { ids: {}, names: {} } is mutated. Returns true if added.
 function addUniqueBrowser(list, seen, browser) {
-    if (!browser || seen.execs[browser.exec] || seen.names[browser.name]) return false
+    if (!browser || seen.ids[browser.id] || seen.names[browser.name]) return false
     list.push(browser)
-    seen.execs[browser.exec] = true
+    seen.ids[browser.id] = true
     seen.names[browser.name] = true
     return true
 }

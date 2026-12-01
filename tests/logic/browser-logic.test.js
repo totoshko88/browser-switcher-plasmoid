@@ -87,11 +87,11 @@ test('escapeShellArg quotes, escapes single quotes, handles empty', () => {
   assert.equal(L.escapeShellArg(undefined), "''")
 })
 
-test('addUniqueBrowser drops duplicates by exec and by name', () => {
-  const list = [], seen = { execs: {}, names: {} }
+test('addUniqueBrowser drops duplicates by id and by name', () => {
+  const list = [], seen = { ids: {}, names: {} }
   const mk = (id, name, exec) => ({ id, name, icon: 'i', exec, type: '' })
   assert.equal(L.addUniqueBrowser(list, seen, mk('a.desktop', 'A', 'a')), true)
-  assert.equal(L.addUniqueBrowser(list, seen, mk('a2.desktop', 'A2', 'a')), false)
+  assert.equal(L.addUniqueBrowser(list, seen, mk('a.desktop', 'A2', 'a2')), false)
   assert.equal(L.addUniqueBrowser(list, seen, mk('b.desktop', 'A', 'b')), false)
   assert.equal(L.addUniqueBrowser(list, seen, null), false)
   assert.equal(L.addUniqueBrowser(list, seen, mk('c.desktop', 'C', 'c')), true)
@@ -111,11 +111,41 @@ test('iconForBrowser: matches id, falls back for unknown/empty id', () => {
   assert.equal(L.iconForBrowser(bs, 'x.desktop'), 'web-browser')
 })
 
-test('flatpak browsers sharing exec "flatpak" collide (documents current behaviour)', () => {
-  const list = [], seen = { execs: {}, names: {} }
-  for (const [n, name] of [['org.a.desktop', 'A'], ['org.b.desktop', 'B']]) {
-    const b = L.parseDesktopFile(`[Desktop Entry]\nName=${name}\nExec=flatpak run org.x\nCategories=WebBrowser;\n`, n, 'Flatpak')
-    L.addUniqueBrowser(list, seen, b)
+test('addUniqueBrowser: Flatpak browsers sharing "flatpak run" exec all appear', () => {
+  const list = [], seen = { ids: {}, names: {} }
+  for (const f of ['org.mozilla.firefox.desktop', 'com.google.Chrome.desktop']) {
+    L.addUniqueBrowser(list, seen, parse(f, 'Flatpak'))
   }
-  assert.equal(list.length, 1) // BUG: second flatpak browser is hidden
+  assert.deepEqual(list.map(b => b.id), ['org.mozilla.firefox.desktop', 'com.google.Chrome.desktop'])
+  assert.deepEqual(list.map(b => b.exec), ['flatpak', 'flatpak'])
+})
+
+test('addUniqueBrowser: same desktop file id from two directories appears once', () => {
+  const list = [], seen = { ids: {}, names: {} }
+  assert.equal(L.addUniqueBrowser(list, seen, parse('org.mozilla.firefox.desktop', 'Flatpak')), true)
+  assert.equal(L.addUniqueBrowser(list, seen, parse('org.mozilla.firefox.desktop', '')), false)
+  assert.equal(list.length, 1)
+})
+
+test('flatpak id stays the full desktop file id so default marker matches xdg-settings', () => {
+  const b = parse('org.mozilla.firefox.desktop', 'Flatpak')
+  assert.equal(L.iconForBrowser([b], 'org.mozilla.firefox.desktop'), 'org.mozilla.firefox')
+})
+
+const tok = (e) => [...L.tokenizeExec(e)] // copy: arrays from the vm realm differ in prototype
+
+test('tokenizeExec: plain, quoted paths with spaces, escapes, field codes', () => {
+  assert.deepEqual(tok('foo --bar %U'), ['foo', '--bar'])
+  assert.deepEqual(tok('"/opt/My Browser/bin/mb" --new-window %u'), ['/opt/My Browser/bin/mb', '--new-window'])
+  assert.deepEqual(tok('"/opt/a \\"b\\"/run" x'), ['/opt/a "b"/run', 'x'])
+  assert.deepEqual(tok('"a\\\\b" "c\\$d"'), ['a\\b', 'c$d'])
+  assert.deepEqual(tok('x 100%% %f %F'), ['x', '100%'])
+  assert.deepEqual(tok('  a   b  '), ['a', 'b'])
+  assert.deepEqual(tok(''), [])
+})
+
+test('parseDesktopFile: exec is the unquoted program path', () => {
+  assert.equal(parse('quoted-exec.desktop').exec, '/opt/My Browser/bin/mb')
+  assert.equal(parse('escaped-quote-exec.desktop').exec, '/opt/a "b"/run')
+  assert.equal(parse('fieldcode-exec.desktop').exec, 'fieldbrowser')
 })
