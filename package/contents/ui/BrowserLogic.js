@@ -8,6 +8,12 @@ function escapeShellArg(arg) {
     return "'" + String(arg).replace(/'/g, "'\\''") + "'"
 }
 
+// Strict allowlist for browser ids (desktop file names) before they reach a shell command.
+// No leading dot, no slash, no whitespace, no shell metacharacters.
+function isValidBrowserId(id) {
+    return typeof id === "string" && id.length <= 255 && /^[A-Za-z0-9_][A-Za-z0-9._+-]*$/.test(id)
+}
+
 // Detect browser type from path
 function detectBrowserType(filePath) {
     if (filePath.includes("/flatpak/")) return "Flatpak"

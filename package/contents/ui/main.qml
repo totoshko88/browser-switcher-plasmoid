@@ -419,6 +419,13 @@ PlasmoidItem {
 
     // Verify browser desktop file exists before switching
     function verifyBrowserExists(browserId, callback) {
+        // browserId comes from .desktop file names: refuse anything outside a strict allowlist
+        // before it is interpolated into the shell command below.
+        if (!BrowserLogic.isValidBrowserId(browserId)) {
+            console.warn("Browser Switcher: Rejected invalid browser id")
+            callback(false)
+            return
+        }
         var cmd = "dirs=\"${XDG_DATA_HOME:-$HOME/.local/share}/applications " +
                   "$(echo ${XDG_DATA_DIRS:-/usr/local/share:/usr/share} | sed 's|:|/applications |g')/applications " +
                   "/var/lib/snapd/desktop/applications " +
